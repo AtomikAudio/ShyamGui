@@ -571,20 +571,62 @@ namespace MeasurementData
         return source == Gylt ? "Room" : "Ground Plane";
     }
 
-    // Resolve a dataset folder: dev absolute path first, then exe-relative
-    // candidates so it also works from an installed copy.
-    inline juce::File resolveSourceFolder (const juce::File& devPath,
-                                           const std::vector<juce::String>& rels)
+    // Resolve a dataset folder portably (Windows/macOS).
+    // Walks up from CWD and the executable (including .app/Contents/MacOS)
+    // looking for any of the relative candidates. Optional markerFile must exist
+    // inside a candidate (e.g. "manifest.csv") before it is accepted.
+    inline juce::File resolveSourceFolder (const juce::File& legacyDevPath,
+                                           const std::vector<juce::String>& rels,
+                                           const juce::String& markerFile = {})
     {
-        if (devPath.isDirectory()) return devPath;
-        const juce::File exe = juce::File::getSpecialLocation (
-                                   juce::File::currentExecutableFile);
-        for (const auto& rel : rels)
+        auto accept = [&] (const juce::File& cand) -> bool
         {
-            const juce::File cand = exe.getParentDirectory().getChildFile (rel);
-            if (cand.isDirectory()) return cand;
-        }
-        return devPath;   // return even if missing (caller handles !ok)
+            if (! cand.isDirectory()) return false;
+            return markerFile.isEmpty() || cand.getChildFile (markerFile).existsAsFile();
+        };
+
+        if (accept (legacyDevPath)) return legacyDevPath;
+
+        auto searchFrom = [&] (juce::File root) -> juce::File
+        {
+            for (int depth = 0; depth < 14; ++depth)
+            {
+                for (const auto& rel : rels)
+                {
+                    const juce::File cand = root.getChildFile (rel);
+                    if (accept (cand)) return cand;
+                }
+
+               #if JUCE_MAC
+                // Xcode / packaged .app: also check sibling Resources
+                const juce::File resources = root.getChildFile ("Resources");
+                if (resources.isDirectory())
+                {
+                    for (const auto& rel : rels)
+                    {
+                        const juce::File cand = resources.getChildFile (rel);
+                        if (accept (cand)) return cand;
+                    }
+                }
+               #endif
+
+                const juce::File parent = root.getParentDirectory();
+                if (parent == root) break;
+                root = parent;
+            }
+            return {};
+        };
+
+        if (auto f = searchFrom (juce::File::getCurrentWorkingDirectory()); f != juce::File())
+            return f;
+
+        const juce::File exeDir = juce::File::getSpecialLocation (
+                                     juce::File::currentExecutableFile)
+                                     .getParentDirectory();
+        if (auto f = searchFrom (exeDir); f != juce::File())
+            return f;
+
+        return legacyDevPath;   // missing — caller handles !ok
     }
 
     // MeasurementIntegrationPack/Data — primary source of real CSV readings.
@@ -593,13 +635,9 @@ namespace MeasurementData
         return resolveSourceFolder (
             juce::File ("D:\\shayam gui\\prediction software\\MeasurementIntegrationPack\\Data"),
             { "prediction software/MeasurementIntegrationPack/Data",
-              "../prediction software/MeasurementIntegrationPack/Data",
-              "../../prediction software/MeasurementIntegrationPack/Data",
-              "../../../prediction software/MeasurementIntegrationPack/Data",
               "MeasurementIntegrationPack/Data",
-              "../MeasurementIntegrationPack/Data",
-              "../../MeasurementIntegrationPack/Data",
-              "Data" });
+              "Data" },
+            "manifest.csv");
     }
 
     // Legacy .xlsx folders (fallback when a pack CSV is missing).
@@ -613,16 +651,12 @@ namespace MeasurementData
         if (source == Gylt)
             return resolveSourceFolder (
                 juce::File ("D:\\shayam gui\\shyamGuildMeasurements"),
-                { "shyamGuildMeasurements", "../shyamGuildMeasurements",
-                  "../../shyamGuildMeasurements", "../../../shyamGuildMeasurements" });
+                { "shyamGuildMeasurements" });
 
         // Ground Plane / open field = Factory Readings (.xlsx).
         return resolveSourceFolder (
             juce::File ("D:\\shayam gui\\Factory Readings\\Factory_1m\\Factory_1m"),
-            { "Factory Readings/Factory_1m/Factory_1m",
-              "../Factory Readings/Factory_1m/Factory_1m",
-              "../../Factory Readings/Factory_1m/Factory_1m",
-              "../../../Factory Readings/Factory_1m/Factory_1m" });
+            { "Factory Readings/Factory_1m/Factory_1m" });
     }
 
     inline juce::File xlsxFolderForSource (int source)
@@ -630,15 +664,11 @@ namespace MeasurementData
         if (source == Gylt)
             return resolveSourceFolder (
                 juce::File ("D:\\shayam gui\\shyamGuildMeasurements"),
-                { "shyamGuildMeasurements", "../shyamGuildMeasurements",
-                  "../../shyamGuildMeasurements", "../../../shyamGuildMeasurements" });
+                { "shyamGuildMeasurements" });
 
         return resolveSourceFolder (
             juce::File ("D:\\shayam gui\\Factory Readings\\Factory_1m\\Factory_1m"),
-            { "Factory Readings/Factory_1m/Factory_1m",
-              "../Factory Readings/Factory_1m/Factory_1m",
-              "../../Factory Readings/Factory_1m/Factory_1m",
-              "../../../Factory Readings/Factory_1m/Factory_1m" });
+            { "Factory Readings/Factory_1m/Factory_1m" });
     }
 
     // Backwards-compatible default (Open Field).

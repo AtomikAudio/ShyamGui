@@ -340,41 +340,56 @@ namespace Brand
 
         inline float scaledFont (float basePx) { return basePx * scale; }
     }
-    // Resolve the bundled Assets folder (dev path first, then exe-relative).
-    inline juce::File assetsFolder()
+    // Resolve bundled Assets portably (walk up from CWD / exe — works on macOS).
+    inline juce::File resolveProjectChild (const juce::String& rel,
+                                           const juce::File& legacyDevPath)
     {
-        const juce::File dev ("D:\\shayam gui\\Assets");
-        if (dev.isDirectory()) return dev;
+        if (legacyDevPath.isDirectory()) return legacyDevPath;
 
-        const auto exe = juce::File::getSpecialLocation (juce::File::currentExecutableFile);
-        const char* rels[] = { "Assets", "../Assets", "../../Assets", "../../../Assets" };
-        for (auto* r : rels)
+        auto searchFrom = [&] (juce::File root) -> juce::File
         {
-            auto f = exe.getSiblingFile (r);
-            if (f.isDirectory()) return f;
-        }
-        return dev;
+            for (int depth = 0; depth < 14; ++depth)
+            {
+                const juce::File cand = root.getChildFile (rel);
+                if (cand.isDirectory()) return cand;
+               #if JUCE_MAC
+                const juce::File resources = root.getChildFile ("Resources");
+                if (resources.isDirectory())
+                {
+                    const juce::File fromRes = resources.getChildFile (rel);
+                    if (fromRes.isDirectory()) return fromRes;
+                }
+               #endif
+                const juce::File parent = root.getParentDirectory();
+                if (parent == root) break;
+                root = parent;
+            }
+            return {};
+        };
+
+        if (auto f = searchFrom (juce::File::getCurrentWorkingDirectory()); f != juce::File())
+            return f;
+
+        const juce::File exeDir = juce::File::getSpecialLocation (
+                                     juce::File::currentExecutableFile)
+                                     .getParentDirectory();
+        if (auto f = searchFrom (exeDir); f != juce::File())
+            return f;
+
+        return legacyDevPath;
     }
 
-    // Resolve the bundled fonts folder (dev path first, then exe-relative).
+    inline juce::File assetsFolder()
+    {
+        return resolveProjectChild ("Assets", juce::File ("D:\\shayam gui\\Assets"));
+    }
+
     inline juce::File fontsFolder()
     {
         const auto underAssets = assetsFolder().getChildFile ("Fonts");
         if (underAssets.isDirectory()) return underAssets;
-
-        const juce::File dev ("D:\\shayam gui\\Assets\\Fonts");
-        if (dev.isDirectory()) return dev;
-
-        const auto exe = juce::File::getSpecialLocation (juce::File::currentExecutableFile);
-        const char* rels[] = { "Assets/Fonts", "Fonts",
-                               "../Assets/Fonts", "../../Assets/Fonts",
-                               "../../../Assets/Fonts" };
-        for (auto* r : rels)
-        {
-            auto f = exe.getSiblingFile (r);
-            if (f.isDirectory()) return f;
-        }
-        return dev;
+        return resolveProjectChild ("Assets/Fonts",
+                                    juce::File ("D:\\shayam gui\\Assets\\Fonts"));
     }
 
     inline juce::Typeface::Ptr loadFace (const juce::String& fileName)

@@ -4,6 +4,7 @@ Builds/
 x64/
 Debug/
 Release/
+**/build/
 *.user
 *.suo
 *.sdf
@@ -18,33 +19,19 @@ Release/
 *.aps
 *.VC.db
 *.VC.opendb
-
-# Secrets
-*token*
-*Token*
-*secret*
-Gitub*
-.gitub*
-
-# Local editor
-.cursor/
+*.tlog
 *.code-workspace
 
-# Heavy local / vendored trees
-prediction software/
-Factory Readings/
-GyltReadings_3july/
-shyamGuildMeasurements/
-ShyamGuild24.6.26_polarPlots/
-Downloads/
-Installer/
-3 inch frequency sweep/
-WA_Vas_Outputs/
-_nulltest/
-
-# Large office/binary dumps
-*.xlsx
-*.docx
-*.pdf
+# Secrets / local junk
 access.txt
+*accesstoken*
+*access_token*
+*github_pat*
+ghp_*
+Gitub*
+.gitub*
+.cursor/
 
+# Office lock / temp files
+~$*
+*.tmp

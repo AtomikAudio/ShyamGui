@@ -955,7 +955,10 @@ void RadiationPatternComponent::drawMeasuredPolar (juce::Graphics& g,
         g.fillAll (Brand::panelDark());
         g.setColour (Brand::ash());
         g.setFont (Brand::tech (Brand::Type::polarEmptyMessage));
-        g.drawText ("No measurement data found", bounds, juce::Justification::centred);
+        g.drawFittedText ("No measurement data found\n"
+                          "Place MeasurementIntegrationPack/Data (or shyamGuildMeasurements)\n"
+                          "inside the project folder, then rebuild / re-run.",
+                          bounds.reduced (24), juce::Justification::centred, 4);
         return;
     }
 
