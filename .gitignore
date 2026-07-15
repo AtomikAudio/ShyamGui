@@ -1,0 +1,50 @@
+# Build / IDE
+Builds/
+.vs/
+x64/
+Debug/
+Release/
+*.user
+*.suo
+*.sdf
+*.obj
+*.pdb
+*.ilk
+*.exe
+*.dll
+*.lib
+*.exp
+*.ipch
+*.aps
+*.VC.db
+*.VC.opendb
+
+# Secrets
+*token*
+*Token*
+*secret*
+Gitub*
+.gitub*
+
+# Local editor
+.cursor/
+*.code-workspace
+
+# Heavy local / vendored trees
+prediction software/
+Factory Readings/
+GyltReadings_3july/
+shyamGuildMeasurements/
+ShyamGuild24.6.26_polarPlots/
+Downloads/
+Installer/
+3 inch frequency sweep/
+WA_Vas_Outputs/
+_nulltest/
+
+# Large office/binary dumps
+*.xlsx
+*.docx
+*.pdf
+access.txt
+
